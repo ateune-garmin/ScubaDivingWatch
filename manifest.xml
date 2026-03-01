@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<iq:manifest xmlns:iq="com.garmin.connectiq" version="3">
+  <iq:application
+    entry="ScubaDiveWatchFaceApp"
+    id="a3d4e5f6-b789-4cde-8f01-234567890abc"
+    launcherIcon="@Drawables.LauncherIcon"
+    minSdkVersion="3.2.0"
+    name="@Strings.AppName"
+    type="watchface"
+    version="1.0.0">
+
+    <iq:products>
+      <!-- Descent series (primary dive computers) -->
+      <iq:product id="descentg1"/>
+      <iq:product id="descentg2"/>
+      <iq:product id="descentmk2"/>
+      <iq:product id="descentmk2i"/>
+      <iq:product id="descentmk2s"/>
+      <iq:product id="descentmk3"/>
+      <iq:product id="descentmk3i"/>
+      <!-- Popular round watches (240x240) -->
+      <iq:product id="fenix7"/>
+      <iq:product id="fenix7s"/>
+      <iq:product id="fenix7x"/>
+      <iq:product id="fenix7pro"/>
+      <iq:product id="fenix8solar"/>
+      <iq:product id="fenix843mm"/>
+      <iq:product id="fenix847mm"/>
+      <iq:product id="epix2"/>
+      <iq:product id="epix2pro42mm"/>
+      <iq:product id="epix2pro47mm"/>
+      <iq:product id="epix2pro51mm"/>
+      <iq:product id="fr255"/>
+      <iq:product id="fr255s"/>
+      <iq:product id="fr265"/>
+      <iq:product id="fr265s"/>
+      <iq:product id="fr965"/>
+      <iq:product id="marq2"/>
+      <iq:product id="marq2aviator"/>
+    </iq:products>
+
+    <iq:permissions/>
+    <iq:languages>
+      <iq:language>eng</iq:language>
+    </iq:languages>
+  </iq:application>
+</iq:manifest>

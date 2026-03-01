@@ -1,0 +1,120 @@
+name: Build Scuba Dive Watch Face
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      device:
+        description: 'Target Garmin device'
+        required: true
+        default: 'descentmk3'
+        type: choice
+        options:
+          - descentmk3
+          - descentmk3i
+          - descentmk2
+          - descentmk2i
+          - descentg2
+          - fenix7
+          - fenix7pro
+          - fenix843mm
+          - fenix847mm
+          - epix2
+          - epix2pro47mm
+          - fr965
+          - fr265
+          - marq2
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        device: [descentmk3, descentmk2i, fenix7, fr965]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Cache Connect IQ SDK
+        uses: actions/cache@v4
+        with:
+          path: ~/.garmin/connectiq-sdk
+          key: connectiq-sdk-7.4.3
+
+      - name: Download Connect IQ SDK
+        run: |
+          SDK_DIR="$HOME/.garmin/connectiq-sdk"
+          if [ ! -f "$SDK_DIR/bin/monkeyc" ]; then
+            mkdir -p "$SDK_DIR"
+            curl -L -o /tmp/sdk.zip \
+              "https://developer.garmin.com/downloads/connect-iq/sdks/connectiq-sdk-linux-7.4.3.zip"
+            unzip -q /tmp/sdk.zip -d "$SDK_DIR"
+            # Flatten nested directory if needed
+            INNER=$(find "$SDK_DIR" -name "monkeyc" -type f | head -1)
+            INNER_DIR=$(dirname "$INNER")
+            if [ "$INNER_DIR" != "$SDK_DIR/bin" ]; then
+              mv "$INNER_DIR"/../* "$SDK_DIR/" 2>/dev/null || true
+            fi
+            chmod +x "$SDK_DIR/bin/monkeyc"
+          fi
+
+      - name: Generate developer key
+        run: |
+          mkdir -p "$HOME/.garmin"
+          openssl genrsa -out "$HOME/.garmin/developer_key.pem" 4096
+          openssl pkcs8 -topk8 -inform PEM -outform DER \
+            -in "$HOME/.garmin/developer_key.pem" \
+            -out "$HOME/.garmin/developer_key.der" -nocrypt
+
+      - name: Build watch face
+        run: |
+          mkdir -p build
+          ~/.garmin/connectiq-sdk/bin/monkeyc \
+            -f monkey.jungle \
+            -o "build/ScubaDiveWatchFace_${{ matrix.device }}.prg" \
+            -y "$HOME/.garmin/developer_key.der" \
+            -d ${{ matrix.device }} \
+            -r --warn
+
+      - name: Upload PRG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScubaDiveWatchFace_${{ matrix.device }}
+          path: build/ScubaDiveWatchFace_${{ matrix.device }}.prg
+          retention-days: 30
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts/
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Scuba Dive Watch Face v1.0.${{ github.run_number }}
+          body: |
+            ## 🤿 Scuba Dive Watch Face
+
+            Download the `.prg` file for your device and copy it to `GARMIN/Apps/` on your watch.
+
+            | File | Device |
+            |------|--------|
+            | `ScubaDiveWatchFace_descentmk3.prg` | Descent Mk3 / Mk3i |
+            | `ScubaDiveWatchFace_descentmk2i.prg` | Descent Mk2 / Mk2i |
+            | `ScubaDiveWatchFace_fenix7.prg` | Fenix 7 series |
+            | `ScubaDiveWatchFace_fr965.prg` | Forerunner 965 |
+          files: artifacts/**/*.prg
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

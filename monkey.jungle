@@ -1,0 +1,10 @@
+# Scuba Dive Watch Face – Garmin Connect IQ build configuration
+# Compatible with Connect IQ SDK 6.x / Monkey C
+
+project.manifest = manifest.xml
+
+# Base resources for all devices
+base.resourcePath = $(base.resourcePath);resources
+
+# Round 240x240 override (most modern Garmin sport watches)
+round-240x240.resourcePath = $(round-240x240.resourcePath);resources-round-240x240
